@@ -26,7 +26,7 @@ use Sdkgen\Client\Tests\Generated\TestObject;
  */
 class ParserTest extends TestCase
 {
-    public function testUrl()
+    public function testUrl(): void
     {
         $parser = new Parser('https://api.acme.com/');
 

@@ -21,10 +21,14 @@ use Psr\Http\Message\StreamInterface;
  */
 class Multipart
 {
+    /**
+     * @var list<array{name: string, contents: StreamInterface|resource|string, headers: array<string, string>|null, filename: string|null}>
+     */
     private array $parts = [];
 
     /**
      * @param StreamInterface|resource|string $contents
+     * @param array<string, string>|null $headers
      */
     public function add(string $name, mixed $contents, ?string $fileName = null, ?array $headers = null): void
     {
@@ -36,6 +40,9 @@ class Multipart
         ];
     }
 
+    /**
+     * @return list<array{name: string, contents: StreamInterface|resource|string, headers: array<string, string>|null, filename: string|null}>
+     */
     public function getParts(): array
     {
         return $this->parts;

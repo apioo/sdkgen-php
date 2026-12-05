@@ -39,6 +39,9 @@ class Parser
         $this->objectMapper = new ObjectMapper(new SchemaManager());
     }
 
+    /**
+     * @param array<string, mixed> $parameters
+     */
     public function url(string $path, array $parameters): string
     {
         return $this->baseUrl . '/' . $this->substituteParameters($path, $parameters);
@@ -60,6 +63,11 @@ class Parser
         }
     }
 
+    /**
+     * @param array<string, mixed> $parameters
+     * @param array<string> $structNames
+     * @return array<string, string>
+     */
     public function query(array $parameters, array $structNames = []): array
     {
         $result = [];
@@ -80,6 +88,9 @@ class Parser
         return $result;
     }
 
+    /**
+     * @param array<string, mixed> $parameters
+     */
     private function substituteParameters(string $path, array $parameters): string
     {
         $parts = explode('/', $path);

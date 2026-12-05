@@ -41,6 +41,9 @@ class OAuth2Authenticator implements AuthenticatorInterface
 
     private Credentials\OAuth2 $credentials;
     private TokenStoreInterface $tokenStore;
+    /**
+     * @var array<string>|null
+     */
     private ?array $scopes;
 
     public function __construct(Credentials\OAuth2 $credentials)
@@ -68,6 +71,8 @@ class OAuth2Authenticator implements AuthenticatorInterface
      * url already at the app
      *
      * This method constructs a redirect url where you can redirect your user to grant access
+     *
+     * @param array<string>|null $scopes
      */
     public function buildRedirectUrl(?string $redirectUrl = null, ?array $scopes = [], ?string $state = null): string
     {

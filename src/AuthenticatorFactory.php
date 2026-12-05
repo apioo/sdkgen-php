@@ -35,7 +35,7 @@ class AuthenticatorFactory
         } elseif ($credentials instanceof Credentials\OAuth2) {
             return new Authenticator\OAuth2Authenticator($credentials);
         } elseif ($credentials instanceof Credentials\Anonymous) {
-            return new Authenticator\AnonymousAuthenticator($credentials);
+            return new Authenticator\AnonymousAuthenticator();
         } else {
             throw new InvalidCredentialsException('Could not find authenticator for credentials: ' . get_class($credentials));
         }

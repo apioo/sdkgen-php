@@ -27,8 +27,14 @@ class OAuth2 implements CredentialsInterface
     private string $tokenUrl;
     private string $authorizationUrl;
     private ?TokenStoreInterface $tokenStore;
+    /**
+     * @var array<string>|null
+     */
     private ?array $scopes;
 
+    /**
+     * @param array<string>|null $scopes
+     */
     public function __construct(string $clientId, string $clientSecret, string $tokenUrl, string $authorizationUrl, ?TokenStoreInterface $tokenStore = null, ?array $scopes = null)
     {
         $this->clientId = $clientId;
@@ -64,6 +70,9 @@ class OAuth2 implements CredentialsInterface
         return $this->tokenStore;
     }
 
+    /**
+     * @return array<string>|null
+     */
     public function getScopes(): ?array
     {
         return $this->scopes;

@@ -80,6 +80,9 @@ class AccessToken
         return $expiresIn;
     }
 
+    /**
+     * @return array{access_token: string, token_type: string, expires_in: int, refresh_token: string, scope: string}
+     */
     public function toArray(): array
     {
         return [
@@ -92,6 +95,7 @@ class AccessToken
     }
 
     /**
+     * @param array<string, mixed> $data
      * @throws InvalidAccessTokenException
      */
     public static function fromArray(array $data): self

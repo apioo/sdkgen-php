@@ -13,7 +13,6 @@ namespace Sdkgen\Client\Authenticator;
 
 use Psr\Http\Message\RequestInterface;
 use Sdkgen\Client\AuthenticatorInterface;
-use Sdkgen\Client\Credentials;
 
 /**
  * AnonymousAuthenticator
@@ -23,10 +22,6 @@ use Sdkgen\Client\Credentials;
  */
 class AnonymousAuthenticator implements AuthenticatorInterface
 {
-    public function __construct(Credentials\Anonymous $credentials)
-    {
-    }
-
     public function __invoke(RequestInterface $request): RequestInterface
     {
         return $request;
