@@ -112,13 +112,24 @@ class Parser
             }
 
             if ($name !== null && array_key_exists($name, $parameters)) {
-                $part = $this->toString($parameters[$name]);
+                $part = $this->encodePath($this->toString($parameters[$name]));
             }
 
             $result[] = $part;
         }
 
         return implode('/', $result);
+    }
+
+    /**
+     * Encodes a path segment but keeps all characters which are allowed at a segment
+     */
+    private function encodePath(string $value): string
+    {
+        return strtr(rawurlencode($value), [
+            '%21' => '!', '%24' => '$', '%26' => '&', '%27' => "'", '%28' => '(', '%29' => ')', '%2A' => '*',
+            '%2B' => '+', '%2C' => ',', '%3B' => ';', '%3D' => '=', '%3A' => ':', '%40' => '@',
+        ]);
     }
 
     private function toString(mixed $value): string
@@ -139,6 +150,8 @@ class Parser
             return $value->toString();
         } elseif ($value instanceof \DateTimeInterface) {
             return $value->format(\DateTimeInterface::RFC3339);
+        } elseif (is_array($value)) {
+            return implode(',', array_map($this->toString(...), $value));
         } else {
             return "";
         }
