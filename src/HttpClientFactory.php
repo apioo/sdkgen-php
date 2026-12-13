@@ -38,7 +38,7 @@ class HttpClientFactory
             } else {
                 $request = $request->withHeader('User-Agent', ClientAbstract::USER_AGENT);
             }
-            return $request->withHeader('Accept', 'application/json');
+            return $request->hasHeader('Accept') ? $request : $request->withHeader('Accept', 'application/json');
         }));
 
         return new Client(['handler' => $stack]);
