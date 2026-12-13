@@ -100,22 +100,14 @@ class AccessToken
      */
     public static function fromArray(array $data): self
     {
-        if (!isset($data['access_token'])) {
+        if (empty($data['access_token'])) {
             throw new InvalidAccessTokenException('Key "access_token" not available');
-        }
-
-        if (!isset($data['token_type'])) {
-            throw new InvalidAccessTokenException('Key "token_type" not available');
-        }
-
-        if (!isset($data['expires_in'])) {
-            throw new InvalidAccessTokenException('Key "expires_in" not available');
         }
 
         return new self(
             $data['access_token'],
-            $data['token_type'],
-            (int) $data['expires_in'],
+            $data['token_type'] ?? '',
+            (int) ($data['expires_in'] ?? 0),
             $data['refresh_token'] ?? '',
             $data['scope'] ?? ''
         );
