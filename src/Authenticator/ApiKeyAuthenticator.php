@@ -11,6 +11,7 @@
 
 namespace Sdkgen\Client\Authenticator;
 
+use GuzzleHttp\Psr7\Uri;
 use Psr\Http\Message\RequestInterface;
 use Sdkgen\Client\AuthenticatorInterface;
 use Sdkgen\Client\Credentials;
@@ -32,6 +33,10 @@ class ApiKeyAuthenticator implements AuthenticatorInterface
 
     public function __invoke(RequestInterface $request): RequestInterface
     {
+        if ($this->credentials->getIn() === 'query') {
+            return $request->withUri(Uri::withQueryValue($request->getUri(), $this->credentials->getName(), $this->credentials->getToken()));
+        }
+
         return $request->withHeader($this->credentials->getName(), $this->credentials->getToken());
     }
 }
