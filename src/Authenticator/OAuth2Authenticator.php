@@ -85,10 +85,9 @@ class OAuth2Authenticator implements AuthenticatorInterface
             $parameters['redirect_uri'] = $redirectUrl;
         }
 
-        if ($scopes !== null) {
-            $parameters['scope'] = implode(',', $scopes);
-        } elseif ($this->scopes !== null) {
-            $parameters['scope'] = implode(',', $this->scopes);
+        $scopes = !empty($scopes) ? $scopes : $this->scopes;
+        if (!empty($scopes)) {
+            $parameters['scope'] = implode(' ', $scopes);
         }
 
         if ($state !== null) {
@@ -106,7 +105,7 @@ class OAuth2Authenticator implements AuthenticatorInterface
      * @throws InvalidAccessTokenException
      * @throws InvalidCredentialsException
      */
-    protected function fetchAccessTokenByCode(string $code): AccessToken
+    public function fetchAccessTokenByCode(string $code): AccessToken
     {
         $credentials = new Credentials\HttpBasic($this->credentials->getClientId(), $this->credentials->getClientSecret());
 
@@ -115,6 +114,7 @@ class OAuth2Authenticator implements AuthenticatorInterface
                 'headers' => [
                     'Accept' => 'application/json',
                 ],
+                'http_errors' => false,
                 'form_params' => [
                     'grant_type' => 'authorization_code',
                     'code' => $code,
@@ -132,7 +132,7 @@ class OAuth2Authenticator implements AuthenticatorInterface
      * @throws InvalidAccessTokenException
      * @throws InvalidCredentialsException
      */
-    protected function fetchAccessTokenByClientCredentials(): AccessToken
+    public function fetchAccessTokenByClientCredentials(): AccessToken
     {
         $credentials = new Credentials\HttpBasic($this->credentials->getClientId(), $this->credentials->getClientSecret());
 
@@ -140,8 +140,8 @@ class OAuth2Authenticator implements AuthenticatorInterface
             'grant_type' => 'client_credentials',
         ];
 
-        if ($this->scopes !== null) {
-            $parameters['scope'] = implode(',', $this->scopes);
+        if (!empty($this->scopes)) {
+            $parameters['scope'] = implode(' ', $this->scopes);
         }
 
         try {
@@ -149,6 +149,7 @@ class OAuth2Authenticator implements AuthenticatorInterface
                 'headers' => [
                     'Accept' => 'application/json',
                 ],
+                'http_errors' => false,
                 'form_params' => $parameters
             ]);
 
@@ -164,22 +165,23 @@ class OAuth2Authenticator implements AuthenticatorInterface
      * @throws InvalidAccessTokenException
      * @throws InvalidCredentialsException
      */
-    protected function fetchAccessTokenByRefresh(string $refreshToken): AccessToken
+    public function fetchAccessTokenByRefresh(string $refreshToken): AccessToken
     {
-        $credentials = new Credentials\HttpBearer($this->getAccessToken(false, 0));
+        $credentials = new Credentials\HttpBasic($this->credentials->getClientId(), $this->credentials->getClientSecret());
 
         try {
             $response = $this->newHttpClient($credentials)->post($this->credentials->getTokenUrl(), [
                 'headers' => [
                     'Accept' => 'application/json',
                 ],
+                'http_errors' => false,
                 'form_params' => [
                     'grant_type' => 'refresh_token',
                     'refresh_token' => $refreshToken,
                 ]
             ]);
 
-            return $this->parseTokenResponse($response);
+            return $this->parseTokenResponse($response, $refreshToken);
         } catch (GuzzleException $e) {
             throw new AccessTokenRequestException('Could not request access token: ' . $e->getMessage(), 0, $e);
         }
@@ -196,25 +198,21 @@ class OAuth2Authenticator implements AuthenticatorInterface
         $timestamp = time();
 
         $accessToken = $this->tokenStore->get();
-        if (!$accessToken instanceof AccessToken || $accessToken->getExpiresInTimestamp() < $timestamp) {
-            $accessToken = $this->fetchAccessTokenByClientCredentials();
+        if ($accessToken instanceof AccessToken) {
+            // a token without expiration is valid until the server rejects it
+            if ($accessToken->getExpiresIn() === 0 || $accessToken->getExpiresInTimestamp() > ($timestamp + $expireThreshold)) {
+                return $accessToken->getAccessToken();
+            }
+
+            if ($automaticRefresh && $accessToken->hasRefreshToken()) {
+                return $this->fetchAccessTokenByRefresh($accessToken->getRefreshToken())->getAccessToken();
+            }
         }
 
-        if ($accessToken->getExpiresInTimestamp() > ($timestamp + $expireThreshold)) {
-            return $accessToken->getAccessToken();
-        }
-
-        if ($automaticRefresh && $accessToken->hasRefreshToken()) {
-            $accessToken = $this->fetchAccessTokenByRefresh($accessToken->getRefreshToken());
-        }
-
-        return $accessToken->getAccessToken();
+        return $this->fetchAccessTokenByClientCredentials()->getAccessToken();
     }
 
-    /**
-     * @throws InvalidAccessTokenException
-     */
-    private function parseTokenResponse(ResponseInterface $response): AccessToken
+    private function parseTokenResponse(ResponseInterface $response, ?string $refreshToken = null): AccessToken
     {
         if ($response->getStatusCode() !== 200) {
             throw new InvalidAccessTokenException('Could not obtain access token, received a non successful status code: ' . $response->getStatusCode());
@@ -223,6 +221,16 @@ class OAuth2Authenticator implements AuthenticatorInterface
         $data = \json_decode((string) $response->getBody(), true);
         if (!is_array($data)) {
             throw new InvalidAccessTokenException('Could not obtain access token');
+        }
+
+        // keep the refresh token in case the server does not issue a new one
+        if (empty($data['refresh_token']) && $refreshToken !== null) {
+            $data['refresh_token'] = $refreshToken;
+        }
+
+        // persist an absolute timestamp, otherwise the token would never expire
+        if (!empty($data['expires_in'])) {
+            $data['expires_in'] = AccessToken::fromArray($data)->getExpiresInTimestamp();
         }
 
         $token = AccessToken::fromArray($data);
@@ -235,7 +243,7 @@ class OAuth2Authenticator implements AuthenticatorInterface
     /**
      * @throws InvalidCredentialsException
      */
-    private function newHttpClient(CredentialsInterface $credentials): Client
+    protected function newHttpClient(CredentialsInterface $credentials): Client
     {
         return (new HttpClientFactory(AuthenticatorFactory::factory($credentials)))->factory();
     }
