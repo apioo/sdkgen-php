@@ -16,7 +16,7 @@
     "psx/json": "^3.0",
     "psx/record": "^3.0",
     "psx/schema": "^7.0|^8.0",
-    "guzzlehttp/guzzle": "^7.4",
+    "guzzlehttp/guzzle": "^7.4|^8.0",
     "psr/simple-cache": "^3.0"
   },
   "require-dev": {
