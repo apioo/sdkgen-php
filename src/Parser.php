@@ -14,6 +14,7 @@ namespace Sdkgen\Client;
 use PSX\DateTime\LocalDate;
 use PSX\DateTime\LocalDateTime;
 use PSX\DateTime\LocalTime;
+use PSX\DateTime\OffsetDateTime;
 use PSX\Record\RecordableInterface;
 use PSX\Schema\Exception\InvalidSchemaException;
 use PSX\Schema\Exception\MappingException;
@@ -145,6 +146,8 @@ class Parser
         } elseif ($value instanceof LocalDate) {
             return $value->toString();
         } elseif ($value instanceof LocalTime) {
+            return $value->toString();
+        } elseif ($value instanceof OffsetDateTime) {
             return $value->toString();
         } elseif ($value instanceof LocalDateTime) {
             return $value->toString();
